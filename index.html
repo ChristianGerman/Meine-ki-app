@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>Meine KI</title>
+  <style>
+    :root{color-scheme:dark;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#0b1020;color:#eef2ff}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;justify-content:center;background:radial-gradient(ellipse at top,#182544,#0b1020 65%)}
+    main{width:min(850px,100%);height:100dvh;display:flex;flex-direction:column;padding:18px}
+    header{padding:10px 4px 18px;border-bottom:1px solid #29334b}h1{font-size:22px;margin:0}header p{margin:5px 0 0;color:#aab6d1;font-size:13px}
+    #chat{flex:1;overflow-y:auto;padding:20px 2px;display:flex;flex-direction:column;gap:14px}
+    .bubble{max-width:85%;padding:12px 15px;border-radius:17px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+    .user{align-self:flex-end;background:#3659b8;color:white;border-bottom-right-radius:5px}
+    .assistant{align-self:flex-start;background:#1a2540;border:1px solid #2b3857;border-bottom-left-radius:5px}
+    .system{align-self:center;color:#aab6d1;font-size:13px;text-align:center}
+    form{display:flex;gap:9px;padding-top:12px;border-top:1px solid #29334b}
+    textarea{flex:1;resize:none;min-height:50px;max-height:140px;padding:14px;border:1px solid #35415f;border-radius:14px;background:#111a2e;color:white;font:inherit;outline:none}
+    textarea:focus{border-color:#7295ff}button{border:0;border-radius:14px;padding:0 20px;background:#5578e6;color:white;font-weight:650;font-size:15px}
+    button:disabled{opacity:.5}footer{font-size:11px;color:#7f8ba7;text-align:center;padding:9px}
+  </style>
+</head>
+<body>
+<main>
+  <header><h1>✨ Meine KI</h1><p>Dein persönlicher KI-Chat</p></header>
+  <section id="chat" aria-live="polite"><div class="bubble assistant">Hallo! 👋 Ich bin deine KI. Was möchtest du wissen?</div></section>
+  <form id="form"><textarea id="message" placeholder="Schreib eine Nachricht …" rows="1" required></textarea><button id="send" type="submit">Senden</button></form>
+  <footer>Deine Nachrichten werden zur Beantwortung an die OpenAI API gesendet.</footer>
+</main>
+<script>
+const chat=document.getElementById('chat'),form=document.getElementById('form'),input=document.getElementById('message'),send=document.getElementById('send');
+const messages=[];
+function bubble(text,kind){const el=document.createElement('div');el.className='bubble '+kind;el.textContent=text;chat.appendChild(el);chat.scrollTop=chat.scrollHeight;return el}
+async function submitMessage(text){
+  messages.push({role:'user',content:text});bubble(text,'user');
+  const pending=bubble('Denke nach …','assistant');send.disabled=true;input.disabled=true;
+  try{
+    const response=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages})});
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.error||'Unbekannter Fehler');
+    const answer=data.reply||'Ich habe leider keine Antwort erhalten.';
+    pending.textContent=answer;messages.push({role:'assistant',content:answer});
+  }catch(error){pending.textContent='Fehler: '+error.message;messages.pop()}
+  finally{send.disabled=false;input.disabled=false;input.focus();chat.scrollTop=chat.scrollHeight}
+}
+form.addEventListener('submit',e=>{e.preventDefault();const text=input.value.trim();if(!text||send.disabled)return;input.value='';submitMessage(text)});
+input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();form.requestSubmit()}});
+</script>
+</body>
+</html>
